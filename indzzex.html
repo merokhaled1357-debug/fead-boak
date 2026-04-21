@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Social Space</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --primary: #8b5cf6;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; }
+
+        /* شاشة الدخول */
+        .auth-screen {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100vh; padding: 20px; text-align: center;
+        }
+        .auth-card { background: var(--card); padding: 30px; border-radius: 24px; width: 100%; max-width: 350px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .auth-card h1 { color: var(--primary); margin-bottom: 10px; }
+        input { width: 100%; background: #334155; border: none; padding: 15px; border-radius: 12px; color: white; margin-bottom: 10px; font-size: 16px; outline: none; }
+        .btn-main { width: 100%; background: var(--primary); border: none; padding: 15px; border-radius: 12px; color: white; font-weight: bold; cursor: pointer; font-size: 16px; }
+
+        /* الهيدر */
+        header { padding: 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--bg); z-index: 10; }
+        header h2 { margin: 0; font-size: 24px; background: linear-gradient(to right, #8b5cf6, #d946ef); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* منطقة المنشورات */
+        .app-content { padding: 0 15px 100px 15px; max-width: 600px; margin: auto; }
+        .post-card { background: var(--card); padding: 15px; border-radius: 20px; margin-bottom: 15px; animation: slideUp 0.4s ease; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .post-header { display: flex; align-items: center; margin-bottom: 10px; }
+        .avatar { width: 40px; height: 40px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-left: 10px; }
+        .user-name { font-weight: bold; font-size: 14px; }
+        .post-time { font-size: 11px; color: var(--text-dim); }
+        .post-body { font-size: 16px; margin: 10px 0; line-height: 1.5; }
+
+        /* شريط التنقل السفلي */
+        .nav-bottom {
+            position: fixed; bottom: 20px; left: 20px; right: 20px;
+            background: rgba(30, 41, 59, 0.8); backdrop-filter: blur(10px);
+            height: 65px; border-radius: 20px; display: flex; justify-content: space-around;
+            align-items: center; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+        .nav-item { color: var(--text-dim); font-size: 20px; cursor: pointer; transition: 0.3s; }
+        .nav-item.active { color: var(--primary); }
+
+        /* مودال (نافذة) كتابة بوست */
+        #post-modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+            z-index: 100; align-items: center; padding: 20px;
+        }
+        .modal-content { background: var(--card); width: 100%; border-radius: 24px; padding: 20px; }
+        textarea { width: 100%; background: #334155; border: none; padding: 15px; border-radius: 12px; color: white; resize: none; font-size: 16px; outline: none; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen" class="auth-screen">
+        <div class="auth-card">
+            <h1>Socially</h1>
+            <p style="color: var(--text-dim);">تواصل مع العالم بلمسة</p>
+            <input id="email" type="email" placeholder="البريد الإلكتروني">
+            <input id="pass" type="password" placeholder="كلمة المرور">
+            <button class="btn-main" onclick="handleAuth()">دخول</button>
+        </div>
+    </div>
+
+    <div id="app-screen" class="hidden">
+        <header>
+            <h2>Socially</h2>
+            <i class="fas fa-sign-out-alt" onclick="logout()" style="color: var(--text-dim);"></i>
+        </header>
+
+        <div class="app-content" id="feed">
+            </div>
+
+        <nav class="nav-bottom">
+            <div class="nav-item active"><i class="fas fa-home"></i></div>
+            <div class="nav-item" onclick="openModal()"><i class="fas fa-plus-circle" style="font-size: 30px; color: var(--primary);"></i></div>
+            <div class="nav-item"><i class="fas fa-user"></i></div>
+        </nav>
+    </div>
+
+    <div id="post-modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0">منشور جديد</h3>
+            <textarea id="post-text" rows="5" placeholder="ماذا يدور في ذهنك؟"></textarea>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn-main" onclick="addPost()">نشر</button>
+                <button class="btn-main" style="background:#475569;" onclick="closeModal()">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCsg3pqdfuBzj0Eg6zWWvRCbw5HEFW5DYU",
+        authDomain: "social-4e978.firebaseapp.com",
+        projectId: "social-4e978",
+        storageBucket: "social-4e978.firebasestorage.app",
+        messagingSenderId: "1042351776225",
+        appId: "1:1042351776225:web:96a83579e2b8a67d0bf2a0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    // تسجيل الدخول
+    window.handleAuth = async () => {
+        const email = document.getElementById("email").value;
+        const pass = document.getElementById("pass").value;
+        try {
+            await signInWithEmailAndPassword(auth, email, pass);
+        } catch {
+            try { await createUserWithEmailAndPassword(auth, email, pass); }
+            catch(e) { alert("خطأ في البيانات!"); }
+        }
+    };
+
+    window.logout = () => signOut(auth);
+    window.openModal = () => document.getElementById("post-modal").style.display = "flex";
+    window.closeModal = () => document.getElementById("post-modal").style.display = "none";
+
+    // إضافة بوست
+    window.addPost = async () => {
+        const text = document.getElementById("post-text").value;
+        if(!text.trim()) return;
+
+        try {
+            await addDoc(collection(db, "posts"), {
+                user: auth.currentUser.email,
+                content: text,
+                time: Date.now()
+            });
+            closeModal();
+            document.getElementById("post-text").value = "";
+        } catch (e) {
+            alert("حدث خطأ! تأكد من تحديث Rules في فايربيز");
+            console.error(e);
+        }
+    };
+
+    // مراقبة الحالة
+    onAuthStateChanged(auth, (user) => {
+        document.getElementById("auth-screen").classList.toggle("hidden", !!user);
+        document.getElementById("app-screen").classList.toggle("hidden", !user);
+        if(user) loadPosts();
+    });
+
+    function loadPosts() {
+        const q = query(collection(db, "posts"), orderBy("time", "desc"));
+        onSnapshot(q, (snap) => {
+            const feed = document.getElementById("feed");
+            feed.innerHTML = "";
+            snap.forEach(doc => {
+                const p = doc.data();
+                const initial = p.user.charAt(0).toUpperCase();
+                feed.innerHTML += `
+                    <div class="post-card">
+                        <div class="post-header">
+                            <div class="avatar">${initial}</div>
+                            <div>
+                                <div class="user-name">${p.user.split('@')[0]}</div>
+                                <div class="post-time">${new Date(p.time).toLocaleTimeString('ar-EG')}</div>
+                            </div>
+                        </div>
+                        <div class="post-body">${p.content}</div>
+                    </div>
+                `;
+            });
+        });
+    }
+</script>
+</body>
+</html>
